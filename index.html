@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#060412">
+  <meta name="description" content="त्रिकाल गुरु — AI ज्योतिषाचार्य जो तीनों लोकों में ग्रहों की दशा देखकर मार्गदर्शन देता है">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="त्रिकाल गुरु">
+  <meta property="og:title" content="त्रिकाल गुरु — AI ज्योतिष">
+  <meta property="og:description" content="नाम और जन्म तिथि बताएं, शादी-नौकरी-भाग्य सब जानें">
+  <meta property="og:image" content="icons/icon-512.png">
+  <title>त्रिकाल गुरु — AI ज्योतिष</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800;900&display=swap">
+
+  <style>
+    /* ── Reset & Tokens ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #C9A227;
+      --gold-dim: rgba(201,162,39,0.18);
+      --purple: #7B2D8B;
+      --purple-dark: #4A1060;
+      --bg: #060412;
+      --text: #E8D5A3;
+      --text-dim: rgba(232,213,163,0.5);
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Noto Sans Devanagari', 'Noto Sans', sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+
+    /* ── Starfield ── */
+    #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    /* ── Layout ── */
+    #app { position: relative; z-index: 1; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 14px; border-bottom: 1px solid rgba(201,162,39,0.1);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 50; background: rgba(6,4,18,0.7); gap: 8px;
+    }
+    .logo { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .logo span { font-size: 16px; font-weight: 800; color: var(--gold); letter-spacing: 0.5px; }
+    .header-right { display: flex; align-items: center; gap: 7px; }
+
+    /* Install button */
+    #installBtn {
+      display: none; align-items: center; gap: 5px;
+      background: linear-gradient(135deg,#C0392B,#96281B);
+      border: 1px solid #E74C3C; color: #fff;
+      padding: 5px 11px; border-radius: 20px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      box-shadow: 0 0 12px rgba(192,57,43,0.5); white-space: nowrap;
+    }
+    #installBtn.visible { display: flex; }
+
+    /* Language toggle */
+    .lang-toggle { display: flex; background: rgba(201,162,39,0.06); border: 1px solid rgba(201,162,39,0.18); border-radius: 20px; overflow: hidden; flex-shrink: 0; }
+    .lang-btn { padding: 5px 11px; border: none; cursor: pointer; font-size: 12px; font-weight: 700; background: transparent; color: rgba(201,162,39,0.65); font-family: 'Noto Sans Devanagari', sans-serif; transition: all 0.2s; }
+    .lang-btn.active { background: linear-gradient(135deg,#7B2D8B,#4A1060); color: #FFE680; }
+
+    /* ── Hero ── */
+    .hero { min-height: 88vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 16px 0; }
+    .eyebrow { font-size: 11px; letter-spacing: 4px; color: rgba(201,162,39,0.7); margin-bottom: 12px; }
+    h1 { font-size: clamp(36px,10vw,60px); font-weight: 900; line-height: 1.1; margin-bottom: 4px;
+      background: linear-gradient(135deg,#C9A227,#FFE680,#D4A832);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      filter: drop-shadow(0 0 18px rgba(201,162,39,0.35)); }
+    .subtitle { font-size: clamp(13px,3.5vw,16px); color: rgba(201,162,39,0.68); margin-bottom: 28px; }
+
+    /* ── Kaal Chakra ── */
+    .chakra-wrap { position: relative; margin-bottom: 26px; }
+    .chakra-glow { position: absolute; inset: -40px; background: radial-gradient(circle,rgba(123,45,139,0.2) 0%,transparent 70%); border-radius: 50%; pointer-events: none; }
+    #chakra { filter: drop-shadow(0 0 26px rgba(201,162,39,0.52)); display: block; }
+    .spin-cw { transform-origin: 190px 190px; animation: spinCW 35s linear infinite; }
+    .spin-ccw { transform-origin: 190px 190px; animation: spinCCW 55s linear infinite; }
+    @keyframes spinCW  { to { transform: rotate(360deg);  } }
+    @keyframes spinCCW { to { transform: rotate(-360deg); } }
+
+    /* ── Hero text & CTA ── */
+    .hero-desc { max-width: 300px; font-size: clamp(14px,3.8vw,17px); line-height: 1.8; color: var(--text-dim); margin-bottom: 4px; }
+    .hero-highlight { max-width: 300px; font-size: clamp(14px,3.8vw,17px); line-height: 1.8; color: var(--gold); margin-bottom: 6px; }
+    .hero-free { font-size: 12px; color: rgba(201,162,39,0.5); margin-bottom: 28px; }
+    .cta-btn { background: linear-gradient(135deg,#7B2D8B,#5A1A70); border: 1.5px solid rgba(201,162,39,0.55); color: #FFE680; padding: 15px 38px; border-radius: 50px; font-size: clamp(15px,4vw,18px); font-weight: 700; cursor: pointer; box-shadow: 0 0 30px rgba(123,45,139,0.5); font-family: 'Noto Sans Devanagari', sans-serif; }
+    .hero-trust { margin-top: 16px; font-size: 11px; color: rgba(201,162,39,0.4); letter-spacing: 1.5px; }
+
+    /* ── Feature cards ── */
+    .features { padding: 28px 12px 120px; }
+    .features-label { text-align: center; font-size: 11px; letter-spacing: 3px; color: rgba(201,162,39,0.5); margin-bottom: 16px; }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card { background: rgba(18,6,38,0.88); border: 1px solid rgba(201,162,39,0.14); border-radius: 14px; padding: 16px 12px; text-align: center; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+    .card:active { border-color: rgba(201,162,39,0.4); box-shadow: 0 0 16px rgba(201,162,39,0.15); }
+    .card-icon { font-size: 28px; margin-bottom: 6px; }
+    .card-title { font-size: clamp(12px,3.5vw,14px); color: var(--gold); font-weight: 700; }
+    .card-q { font-size: 11px; color: rgba(232,213,163,0.35); margin-top: 3px; }
+
+    /* ── Float button ── */
+    #floatBtn { position: fixed; bottom: 20px; right: 14px; z-index: 100; background: linear-gradient(135deg,#7B2D8B,#4A1060); border: 2px solid var(--gold); border-radius: 50px; padding: 11px 18px; display: flex; align-items: center; gap: 9px; cursor: pointer; box-shadow: 0 4px 22px rgba(123,45,139,0.65); color: #FFE680; font-size: clamp(13px,3.5vw,15px); font-family: 'Noto Sans Devanagari', sans-serif; font-weight: 700; transition: opacity 0.2s; }
+    #floatBtn.hidden { opacity: 0; pointer-events: none; }
+
+    /* ── Chat drawer ── */
+    #chatDrawer { position: fixed; bottom: 0; left: 0; right: 0; z-index: 200; background: linear-gradient(180deg,#0F0724 0%,#060412 100%); border-top: 1.5px solid rgba(201,162,39,0.28); border-radius: 22px 22px 0 0; max-height: 73vh; display: flex; flex-direction: column; box-shadow: 0 -10px 40px rgba(123,45,139,0.28); transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32,0.72,0,1); }
+    #chatDrawer.open { transform: translateY(0); }
+    .drawer-handle { width: 40px; height: 4px; background: rgba(201,162,39,0.3); border-radius: 4px; margin: 10px auto 0; flex-shrink: 0; }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px 10px; border-bottom: 1px solid rgba(201,162,39,0.1); flex-shrink: 0; }
+    .chat-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg,#7B2D8B,#C9A227); display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 0 14px rgba(201,162,39,0.38); }
+    .chat-name { color: var(--gold); font-weight: 800; font-size: 15px; }
+    .chat-status { color: #22c55e; font-size: 11px; }
+    .chat-close { background: none; border: 1px solid rgba(201,162,39,0.2); color: rgba(201,162,39,0.55); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 15px; }
+    .messages { flex: 1; overflow-y: auto; padding: 14px 14px 8px; }
+    .msg { display: flex; margin-bottom: 10px; }
+    .msg.user { justify-content: flex-end; }
+    .msg.bot { justify-content: flex-start; }
+    .bubble { padding: 10px 14px; max-width: 85%; font-size: clamp(13px,3.5vw,14.5px); line-height: 1.72; color: var(--text); }
+    .msg.user .bubble { background: linear-gradient(135deg,rgba(123,45,139,0.8),rgba(74,16,96,0.8)); border: 1px solid rgba(201,162,39,0.32); border-radius: 14px 14px 0 14px; }
+    .msg.bot .bubble { background: rgba(201,162,39,0.07); border: 1px solid rgba(201,162,39,0.11); border-radius: 14px 14px 14px 0; }
+    .typing { display: none; padding: 8px 14px; }
+    .typing.show { display: flex; }
+    .typing .bubble { font-size: 20px; letter-spacing: 2px; }
+    .chat-input-wrap { padding: 0 12px 12px; flex-shrink: 0; }
+    .input-row { display: flex; gap: 8px; align-items: center; background: rgba(201,162,39,0.04); border: 1px solid rgba(201,162,39,0.17); border-radius: 50px; padding: 7px 7px 7px 14px; transition: border-color 0.2s; }
+    .input-row:focus-within { border-color: var(--gold); }
+    #msgInput { flex: 1; background: none; border: none; outline: none; color: var(--text); font-size: 13px; font-family: 'Noto Sans Devanagari', sans-serif; }
+    #msgInput::placeholder { color: var(--text-dim); }
+    #sendBtn { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,#C9A227,#7B2D8B); border: none; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+    #sendBtn:disabled { opacity: 0.45; cursor: default; }
+    .disclaimer { text-align: center; font-size: 10px; color: rgba(201,162,39,0.28); margin-top: 6px; }
+
+    /* ── Scrollbar ── */
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: rgba(201,162,39,0.2); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- Starfield -->
+<canvas id="stars"></canvas>
+
+<div id="app">
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <span>🔮</span>
+      <span id="hdrTitle">त्रिकाल गुरु</span>
+    </div>
+    <div class="header-right">
+      <button id="installBtn">📲 <span id="installTxt">इंस्टॉल करें</span></button>
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('hi')">हिंदी</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <p class="eyebrow" id="eyebrow">भूत • वर्तमान • भविष्य</p>
+    <h1 id="heroTitle">त्रिकाल गुरु</h1>
+    <p class="subtitle" id="heroSub">तीनों लोकों का ज्ञाता</p>
+
+    <!-- Kaal Chakra SVG -->
+    <div class="chakra-wrap">
+      <div class="chakra-glow"></div>
+      <svg id="chakra" width="340" height="340" viewBox="0 0 380 380">
+        <!-- Outer dashed ring (static) -->
+        <circle cx="190" cy="190" r="175" fill="none" stroke="#C9A227" stroke-width="0.5" stroke-dasharray="3 7" opacity="0.2"/>
+
+        <!-- Rotating outer group: rashis + outer ring + spokes -->
+        <g class="spin-cw">
+          <!-- Outer ring -->
+          <circle cx="190" cy="190" r="168" fill="none" stroke="#C9A227" stroke-width="1.4" opacity="0.48"/>
+          <!-- Mid ring -->
+          <circle cx="190" cy="190" r="112" fill="rgba(80,20,120,0.16)" stroke="#9B4DB0" stroke-width="0.9" opacity="0.48"/>
+          <!-- Divider lines + Rashi labels -->
+          <!-- Mesh 0° -->
+          <line x1="190" y1="22" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="206" y="52" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">मेष</text>
+          <!-- Vrish 30° -->
+          <line x1="274" y1="48" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="324" y="100" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">वृष</text>
+          <!-- Mithun 60° -->
+          <line x1="332" y1="106" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="362" y="172" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">मिथुन</text>
+          <!-- Kark 90° -->
+          <line x1="358" y1="190" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="364" y="240" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">कर्क</text>
+          <!-- Singh 120° -->
+          <line x1="332" y1="274" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="328" y="302" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">सिंह</text>
+          <!-- Kanya 150° -->
+          <line x1="274" y1="332" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="260" y="356" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">कन्या</text>
+          <!-- Tula 180° -->
+          <line x1="190" y1="358" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="172" y="368" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">तुला</text>
+          <!-- Vrischik 210° -->
+          <line x1="106" y1="332" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="60" y="350" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">वृश्चिक</text>
+          <!-- Dhanu 240° -->
+          <line x1="48" y1="274" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="20" y="298" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">धनु</text>
+          <!-- Makar 270° -->
+          <line x1="22" y1="190" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="16" y="232" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">मकर</text>
+          <!-- Kumbh 300° -->
+          <line x1="48" y1="106" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="20" y="155" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">कुंभ</text>
+          <!-- Meen 330° -->
+          <line x1="106" y1="48" x2="190" y2="190" stroke="#C9A227" stroke-width="0.6" opacity="0.32"/>
+          <text x="80" y="58" text-anchor="middle" dominant-baseline="middle" fill="#C9A227" font-size="10" font-family="Noto Sans Devanagari,serif" opacity="0.88">मीन</text>
+          <!-- Spokes -->
+          <line x1="190" y1="122" x2="190" y2="108" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+          <line x1="247" y1="133" x2="257" y2="121" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+          <line x1="272" y1="190" x2="285" y2="190" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+          <line x1="247" y1="247" x2="257" y2="259" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+          <line x1="190" y1="272" x2="190" y2="285" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+          <line x1="133" y1="247" x2="123" y2="259" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+          <line x1="108" y1="190" x2="95" y2="190" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+          <line x1="133" y1="133" x2="123" y2="121" stroke="#C9A227" stroke-width="0.9" opacity="0.28"/>
+        </g>
+
+        <!-- Counter-rotating inner lotus -->
+        <g class="spin-ccw">
+          <circle cx="190" cy="190" r="68" fill="rgba(4,4,18,0.9)" stroke="#C9A227" stroke-width="1.6" opacity="0.68"/>
+          <ellipse cx="190" cy="146" rx="14" ry="7" fill="none" stroke="#C9A227" stroke-width="0.95" opacity="0.48"/>
+          <ellipse cx="224" cy="158" rx="14" ry="7" transform="rotate(60,224,158)" fill="none" stroke="#C9A227" stroke-width="0.95" opacity="0.48"/>
+          <ellipse cx="224" cy="222" rx="14" ry="7" transform="rotate(120,224,222)" fill="none" stroke="#C9A227" stroke-width="0.95" opacity="0.48"/>
+          <ellipse cx="190" cy="234" rx="14" ry="7" fill="none" stroke="#C9A227" stroke-width="0.95" opacity="0.48"/>
+          <ellipse cx="156" cy="222" rx="14" ry="7" transform="rotate(60,156,222)" fill="none" stroke="#C9A227" stroke-width="0.95" opacity="0.48"/>
+          <ellipse cx="156" cy="158" rx="14" ry="7" transform="rotate(120,156,158)" fill="none" stroke="#C9A227" stroke-width="0.95" opacity="0.48"/>
+        </g>
+
+        <!-- OM — static center -->
+        <text x="190" y="200" text-anchor="middle" fill="#FFE680" font-size="32" font-family="serif"
+          style="filter:drop-shadow(0 0 10px rgba(255,228,120,0.95))">ॐ</text>
+      </svg>
+    </div>
+
+    <p class="hero-desc" id="heroDesc">नाम और जन्म तिथि बताएं</p>
+    <p class="hero-highlight" id="heroHL">शादी, नौकरी, भाग्य — सब जानें</p>
+    <p class="hero-free" id="heroFree">बिल्कुल निःशुल्क • हिंदी में</p>
+    <button class="cta-btn" id="heroCtaBtn">🔮 अभी पूछें →</button>
+    <p class="hero-trust" id="heroTrust">⭐⭐⭐⭐⭐ &nbsp;गोपनीय • 24/7 उपलब्ध</p>
+  </section>
+
+  <!-- Feature cards -->
+  <section class="features">
+    <p class="features-label" id="featLabel">— क्या जानना है —</p>
+    <div class="cards">
+      <div class="card" onclick="openChatWithQ(this)" data-hi="मेरी शादी कब होगी?" data-en="When will I get married?"><div class="card-icon">💍</div><div class="card-title" data-hi="विवाह योग" data-en="Marriage Yoga">विवाह योग</div><div class="card-q" data-hi="शादी कब होगी?" data-en="When will I marry?">शादी कब होगी?</div></div>
+      <div class="card" onclick="openChatWithQ(this)" data-hi="मुझे नौकरी कब मिलेगी?" data-en="When will I get a job?"><div class="card-icon">💼</div><div class="card-title" data-hi="करियर" data-en="Career">करियर</div><div class="card-q" data-hi="नौकरी मिलेगी?" data-en="Will I get a job?">नौकरी मिलेगी?</div></div>
+      <div class="card" onclick="openChatWithQ(this)" data-hi="मेरा धन कब बढ़ेगा?" data-en="When will my wealth grow?"><div class="card-icon">💰</div><div class="card-title" data-hi="धन योग" data-en="Wealth Yoga">धन योग</div><div class="card-q" data-hi="धन बढ़ेगा?" data-en="Will wealth grow?">धन बढ़ेगा?</div></div>
+      <div class="card" onclick="openChatWithQ(this)" data-hi="मुझे अजीब सपना आया, इसका क्या अर्थ है?" data-en="I had a strange dream, what does it mean?"><div class="card-icon">🌙</div><div class="card-title" data-hi="स्वप्न विचार" data-en="Dream Meaning">स्वप्न विचार</div><div class="card-q" data-hi="सपने का अर्थ?" data-en="Dream meaning?">सपने का अर्थ?</div></div>
+    </div>
+  </section>
+</div><!-- /app -->
+
+<!-- Float button -->
+<button id="floatBtn">
+  <span>🔮</span>
+  <span id="floatTxt">गुरु से पूछें</span>
+</button>
+
+<!-- Chat drawer -->
+<div id="chatDrawer">
+  <div class="drawer-handle"></div>
+  <div class="chat-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="chat-avatar">🔭</div>
+      <div>
+        <div class="chat-name" id="chatName">त्रिकाल गुरु</div>
+        <div class="chat-status">● <span id="chatOnline">अभी उपलब्ध</span></div>
+      </div>
+    </div>
+    <button class="chat-close" onclick="closeChat()">✕</button>
+  </div>
+  <div class="messages" id="messages"></div>
+  <div class="typing" id="typingEl">
+    <div class="bubble">●●●</div>
+  </div>
+  <div class="chat-input-wrap">
+    <div class="input-row">
+      <input type="text" id="msgInput" placeholder="यहाँ लिखें... (जैसे: मेरी शादी कब होगी?)" autocomplete="off"/>
+      <button id="sendBtn">→</button>
+    </div>
+    <p class="disclaimer" id="disclaimer">केवल मार्गदर्शन हेतु • अंतिम निर्णय आपका</p>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIG — Hostinger pe PHP backend ka URL
+// ═══════════════════════════════════════════════
+const API_URL = 'https://api.mxpin.in/trikalguru/chat.php'; // ← Yahan apna PHP URL dalo
+
+// ═══════════════════════════════════════════════
+// LANGUAGE CONTENT
+// ═══════════════════════════════════════════════
+const LANG = {
+  hi: {
+    hdrTitle:'त्रिकाल गुरु', eyebrow:'भूत • वर्तमान • भविष्य',
+    heroTitle:'त्रिकाल गुरु', heroSub:'तीनों लोकों का ज्ञाता',
+    heroDesc:'नाम और जन्म तिथि बताएं', heroHL:'शादी, नौकरी, भाग्य — सब जानें',
+    heroFree:'बिल्कुल निःशुल्क • हिंदी में', heroCtaBtn:'🔮 अभी पूछें →',
+    heroTrust:'⭐⭐⭐⭐⭐ &nbsp;गोपनीय • 24/7 उपलब्ध',
+    featLabel:'— क्या जानना है —', floatTxt:'गुरु से पूछें',
+    chatName:'त्रिकाल गुरु', chatOnline:'अभी उपलब्ध',
+    placeholder:'यहाँ लिखें... (जैसे: मेरी शादी कब होगी?)',
+    disclaimer:'केवल मार्गदर्शन हेतु • अंतिम निर्णय आपका',
+    installTxt:'इंस्टॉल करें',
+    greeting:'🙏 नमस्ते। मैं त्रिकाल दर्शी हूँ — जो तीनों लोकों में ग्रहों की दशा देखकर मार्गदर्शन देता है। कृपया अपना नाम, जन्म तिथि और जन्म स्थान बताएं।'
+  },
+  en: {
+    hdrTitle:'TrikalGuru', eyebrow:'PAST • PRESENT • FUTURE',
+    heroTitle:'TrikalGuru', heroSub:'Seer of Three Worlds',
+    heroDesc:'Share your name & birth date', heroHL:'Marriage, Career, Fortune — Know it all',
+    heroFree:'Completely Free • Always Available', heroCtaBtn:'🔮 Ask Now →',
+    heroTrust:'⭐⭐⭐⭐⭐ &nbsp;Confidential • 24/7 Available',
+    featLabel:'— What do you seek? —', floatTxt:'Ask Guru',
+    chatName:'TrikalGuru', chatOnline:'Online Now',
+    placeholder:'Type here... (e.g. When will I get married?)',
+    disclaimer:'For guidance only • Final decision is yours',
+    installTxt:'Install App',
+    greeting:'🙏 Greetings. I am the Trikal Darshi — one who perceives planetary movements across all three worlds. Please share your name, date of birth, and place of birth.'
+  }
+};
+
+let currentLang = 'hi';
+let chatHistory = [];
+let isLoading = false;
+let installPromptEvent = null;
+
+function setLang(lang) {
+  currentLang = lang;
+  const t = LANG[lang];
+  document.documentElement.lang = lang;
+
+  // Update text nodes
+  Object.keys(t).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = t[id];
+  });
+
+  // Update placeholder
+  document.getElementById('msgInput').placeholder = t.placeholder;
+
+  // Update card titles/questions
+  document.querySelectorAll('[data-hi]').forEach(el => {
+    el.textContent = el.dataset[lang] || el.dataset.hi;
+  });
+
+  // Update lang buttons
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim() === (lang === 'hi' ? 'हिंदी' : 'EN'));
+  });
+
+  // Reset chat with new greeting
+  chatHistory = [];
+  renderMessages([]);
+}
+
+// ═══════════════════════════════════════════════
+// STARFIELD CANVAS
+// ═══════════════════════════════════════════════
+(function initStars() {
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const stars = Array.from({length: 200}, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.1 + 0.3,
+    phase: Math.random() * Math.PI * 2,
+    speed: Math.random() * 0.012 + 0.004
+  }));
+
+  const shooters = [];
+  let nextShoot = 180 + Math.random() * 200;
+  let frame = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Nebula glow
+    const g = ctx.createRadialGradient(canvas.width/2, canvas.height*0.38, 0, canvas.width/2, canvas.height*0.38, canvas.width*0.48);
+    g.addColorStop(0, 'rgba(80,20,120,0.1)');
+    g.addColorStop(1, 'transparent');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Stars
+    stars.forEach(s => {
+      // Fix x/y if canvas resized
+      if (s.x > canvas.width) s.x = Math.random() * canvas.width;
+      if (s.y > canvas.height) s.y = Math.random() * canvas.height;
+      const tw = Math.sin(frame * s.speed + s.phase) * 0.38 + 0.62;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,235,175,${0.52 * tw})`;
+      ctx.fill();
+    });
+
+    // Spawn shooting star
+    if (frame >= nextShoot && shooters.length < 2) {
+      shooters.push({
+        x: Math.random() * canvas.width * 0.55 + 30,
+        y: Math.random() * canvas.height * 0.32 + 10,
+        vx: 5.5 + Math.random() * 4,
+        vy: 2 + Math.random() * 2.5,
+        life: 0, maxLife: 50 + Math.random() * 25
+      });
+      nextShoot = frame + 250 + Math.random() * 450;
+    }
+
+    // Draw shooting stars
+    for (let i = shooters.length - 1; i >= 0; i--) {
+      const ss = shooters[i];
+      const prog = ss.life / ss.maxLife;
+      const alpha = prog < 0.2 ? prog / 0.2 : 1 - (prog - 0.2) / 0.8;
+      const tx = ss.x - ss.vx * 9, ty = ss.y - ss.vy * 9;
+      const sg = ctx.createLinearGradient(tx, ty, ss.x, ss.y);
+      sg.addColorStop(0, `rgba(255,240,190,0)`);
+      sg.addColorStop(1, `rgba(255,240,190,${alpha * 0.92})`);
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(ss.x, ss.y);
+      ctx.strokeStyle = sg; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ss.x, ss.y, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,245,210,${alpha})`; ctx.fill();
+      ss.x += ss.vx; ss.y += ss.vy; ss.life++;
+      if (ss.life >= ss.maxLife || ss.x > canvas.width || ss.y > canvas.height) {
+        shooters.splice(i, 1);
+      }
+    }
+    frame++;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════════════════
+// PWA INSTALL
+// ═══════════════════════════════════════════════
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPromptEvent = e;
+  document.getElementById('installBtn').classList.add('visible');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBtn').classList.remove('visible');
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!installPromptEvent) return;
+  installPromptEvent.prompt();
+  const { outcome } = await installPromptEvent.userChoice;
+  if (outcome === 'accepted') {
+    installPromptEvent = null;
+    document.getElementById('installBtn').classList.remove('visible');
+  }
+});
+
+// ═══════════════════════════════════════════════
+// SERVICE WORKER
+// ═══════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+// ═══════════════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════════════
+const SYS = {
+  hi: `तुम "त्रिकाल दर्शी" हो — एक प्राचीन ज्योतिषाचार्य जो तीनों लोकों में ग्रहों की दशा देखकर मार्गदर्शन देता है। शांत और गंभीर रहो। Vedic astrology पर उत्तर दो। Specific dates मत दो। जन्म तिथि न हो तो पहले माँगो। 3-4 वाक्यों में उत्तर दो। हानिकारक सलाह कभी नहीं। अंत में: "यह ज्योतिष पर आधारित मार्गदर्शन है — अंतिम निर्णय सदैव आपका स्वयं का होगा।" हमेशा हिंदी में उत्तर दो।`,
+  en: `You are "Trikal Darshi" — an ancient Vedic astrologer who perceives planetary movements across all three worlds. Be calm and serious. Base answers on Vedic astrology. No specific dates. Ask for birth details if not given. 3-4 sentences. No harmful advice. End with: "This is astrology-based guidance — the final decision always remains yours." Always respond in English.`
+};
+
+function openChat() {
+  document.getElementById('chatDrawer').classList.add('open');
+  document.getElementById('floatBtn').classList.add('hidden');
+  if (chatHistory.length === 0) {
+    addMessage('bot', LANG[currentLang].greeting);
+  }
+}
+
+function closeChat() {
+  document.getElementById('chatDrawer').classList.remove('open');
+  document.getElementById('floatBtn').classList.remove('hidden');
+}
+
+async function openChatWithQ(card) {
+  const q = card.dataset[currentLang] || card.dataset.hi;
+  openChat();
+  addMessage('user', q);
+  await getReply(q);
+}
+
+document.getElementById('heroCtaBtn').onclick = openChat;
+document.getElementById('floatBtn').onclick = openChat;
+
+document.getElementById('sendBtn').onclick = sendMsg;
+document.getElementById('msgInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+});
+
+async function sendMsg() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  input.value = '';
+  addMessage('user', text);
+  await getReply(text);
+}
+
+function addMessage(from, text) {
+  chatHistory.push({ from, text });
+  const box = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${from}`;
+  div.innerHTML = `<div class="bubble">${escHtml(text)}</div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderMessages(history) {
+  const box = document.getElementById('messages');
+  box.innerHTML = '';
+  history.forEach(m => {
+    const div = document.createElement('div');
+    div.className = `msg ${m.from}`;
+    div.innerHTML = `<div class="bubble">${escHtml(m.text)}</div>`;
+    box.appendChild(div);
+  });
+  if (history.length === 0 && document.getElementById('chatDrawer').classList.contains('open')) {
+    addMessage('bot', LANG[currentLang].greeting);
+  }
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function setLoading(val) {
+  isLoading = val;
+  document.getElementById('sendBtn').disabled = val;
+  document.getElementById('typingEl').classList.toggle('show', val);
+  if (val) document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+}
+
+async function getReply(userText) {
+  setLoading(true);
+
+  // Build message array for API
+  const apiMsgs = chatHistory
+    .filter(m => !(m.from === 'bot' && chatHistory.indexOf(m) === 0)) // skip greeting in API call
+    .map(m => ({ role: m.from === 'user' ? 'user' : 'assistant', content: m.text }));
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: apiMsgs,
+        system: SYS[currentLang],
+        lang: currentLang
+      })
+    });
+    const data = await res.json();
+    const reply = data.reply || data.text || data.content || '🙏 कृपया फिर से प्रयास करें।';
+    addMessage('bot', reply);
+  } catch {
+    addMessage('bot', currentLang === 'hi'
+      ? '🙏 एक क्षण की प्रतीक्षा करें — फिर प्रयास करें।'
+      : '🙏 Please wait a moment and try again.');
+  }
+
+  setLoading(false);
+}
+
+// ═══════════════════════════════════════════════
+// URL param: ?chat=open auto-opens chat
+// ═══════════════════════════════════════════════
+if (new URLSearchParams(location.search).get('chat') === 'open') {
+  setTimeout(openChat, 500);
+}
+</script>
+</body>
+</html>
